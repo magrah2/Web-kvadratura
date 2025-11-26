@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <title>Srovnání obsahu</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: #020617;
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 900px;
+      width: 100%;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.8);
+      border: 1px solid #1f2937;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: 24px;
+      box-sizing: border-box;
+    }
+
+    @media (max-width: 800px) {
+      body { padding: 12px; }
+      .card { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
+    }
+
+    h1 { margin-top: 0; font-size: 1.4rem; }
+    p { margin: 0.3rem 0; color: #9ca3af; font-size: 0.9rem; }
+
+    .canvas-wrapper {
+      background: radial-gradient(circle at top left, #1f2937, #020617);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    canvas {
+      display: block;
+      background: #020617;
+      border-radius: 12px;
+      border: 1px solid #111827;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #1f2937;
+      margin-bottom: 4px;
+      color: #9ca3af;
+    }
+
+    .pill span.key {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.7rem;
+      color: #6b7280;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .stat {
+      background: #020617;
+      border-radius: 10px;
+      padding: 8px 10px;
+      border: 1px solid #111827;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6b7280;
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .score-main {
+      font-size: 1.4rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-main span {
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: #6b7280;
+      margin-left: 4px;
+    }
+
+    .btn-row {
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border-radius: 999px;
+      border: 1px solid #1d4ed8;
+      padding: 7px 14px;
+      background: #1d4ed8;
+      color: white;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: #e5e7eb;
+      border-color: #374151;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.4);
+    }
+
+    button.secondary:hover {
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.8);
+      background: #020617;
+    }
+
+    button:active { transform: translateY(0); box-shadow: none; }
+
+    .hint { font-size: 0.8rem; color: #6b7280; margin-top: 6px; }
+
+    .score-bar {
+      margin-top: 4px;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #111827;
+      overflow: hidden;
+    }
+
+    .score-bar-inner {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #eab308);
+      transition: width 0.2s ease;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <div class="canvas-wrapper">
+      <div class="pill">
+        <span class="key">Jak hrát</span>
+        <span>Táhni od středu a měň velikost čtverce.</span>
+      </div>
+      <canvas id="gameCanvas" width="420" height="420"></canvas>
+    </div>
+
+    <div>
+      <h1>Srovnání obsahu</h1>
+      <p>Uprav čtverec se stejným středem jako kruh.</p>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="stat-label">Poloměr kruhu</div>
+          <div class="stat-value"><span id="circleRadius">–</span> px</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Obsah kruhu</div>
+          <div class="stat-value"><span id="circleArea">–</span> px²</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Strana čtverce</div>
+          <div class="stat-value"><span id="rectWidth">–</span> px</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Obsah čtverce</div>
+          <div class="stat-value"><span id="rectArea">–</span> px²</div>
+        </div>
+      </div>
+
+      <div class="score">
+        <div class="score-main"><span id="scoreValue">–</span><span>/100</span></div>
+        <div class="hint" id="scoreHint">Táhni zhruba od středu plátna.</div>
+        <div class="score-bar"><div class="score-bar-inner" id="scoreBar"></div></div>
+      </div>
+
+      <div class="btn-row">
+        <button id="newCircleBtn">Nový kruh</button>
+        <button id="clearRectBtn" class="secondary">Smazat čtverec</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const circleRadiusEl = document.getElementById("circleRadius");
+    const circleAreaEl = document.getElementById("circleArea");
+    const rectWidthEl = document.getElementById("rectWidth");
+    const rectAreaEl   = document.getElementById("rectArea");
+    const scoreValueEl = document.getElementById("scoreValue");
+    const scoreHintEl  = document.getElementById("scoreHint");
+    const scoreBarEl   = document.getElementById("scoreBar");
+
+    const newCircleBtn  = document.getElementById("newCircleBtn");
+    const clearRectBtn  = document.getElementById("clearRectBtn");
+
+    let circle = null;
+    let square = null;
+
+    let isAdjusting = false;
+
+    function formatNumber(x, d = 1) {
+      return Number(x).toFixed(d);
+    }
+
+    function generateCircle() {
+      const padding = 40;
+      const maxR = canvas.width / 2 - padding;
+      const minR = 40;
+      const r = minR + Math.random() * (maxR - minR);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      circle = { x: cx, y: cy, r, area: Math.PI * r * r };
+      square = null;
+
+      circleRadiusEl.textContent = formatNumber(r);
+      circleAreaEl.textContent   = formatNumber(circle.area);
+
+      rectWidthEl.textContent = "–";
+      rectAreaEl.textContent  = "–";
+
+      scoreValueEl.textContent = "–";
+      scoreHintEl.textContent  = "Táhni zhruba od středu plátna.";
+      scoreBarEl.style.width   = "0%";
+
+      drawScene();
+    }
+
+    function clearSquare() {
+      square = null;
+      rectWidthEl.textContent = "–";
+      rectAreaEl.textContent  = "–";
+      scoreValueEl.textContent = "–";
+      scoreHintEl.textContent  = "Táhni zhruba od středu plátna.";
+      scoreBarEl.style.width   = "0%";
+      drawScene();
+    }
+
+    function drawScene() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // mřížka
+      ctx.save();
+      ctx.strokeStyle = "rgba(30,64,175,0.15)";
+      for (let x = 0; x < canvas.width; x += 20) {
+        ctx.beginPath();
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 20) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(canvas.width, y + 0.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // kruh
+      if (circle) {
+        ctx.beginPath();
+        ctx.arc(circle.x, circle.y, circle.r, 0, Math.PI * 2);
+        ctx.strokeStyle = "#60a5fa";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "rgba(37,99,235,0.15)";
+        ctx.fill();
+      }
+
+      // čtverec (vždy se stejným středem jako kruh)
+      if (square) {
+        ctx.beginPath();
+        ctx.rect(square.x, square.y, square.size, square.size);
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth   = 3;
+        ctx.stroke();
+        ctx.fillStyle   = "rgba(34,197,94,0.12)";
+        ctx.fill();
+      }
+    }
+
+    function updateScore() {
+      if (!square || !circle) return;
+
+      const sArea = square.size * square.size;
+      rectAreaEl.textContent  = formatNumber(sArea);
+      rectWidthEl.textContent = formatNumber(square.size);
+
+      const rel = Math.abs(sArea - circle.area) / circle.area;
+      let score = Math.max(0, 100 * (1 - rel));
+      score = Math.min(score, 100);
+
+      scoreValueEl.textContent = formatNumber(score, 0);
+      scoreBarEl.style.width   = score + "%";
+
+      if (rel < 0.02)      scoreHintEl.textContent = "Skvělé! Odchylka < 2 %.";
+      else if (rel < 0.05) scoreHintEl.textContent = "Výborně!";
+      else if (rel < 0.15) scoreHintEl.textContent = "Dobré.";
+      else                 scoreHintEl.textContent = "Zkus to znovu.";
+    }
+
+    function getPos(evt) {
+      const r = canvas.getBoundingClientRect();
+      const x = (evt.clientX - r.left) * canvas.width  / r.width;
+      const y = (evt.clientY - r.top)  * canvas.height / r.height;
+      return { x, y };
+    }
+
+    canvas.addEventListener("pointerdown", evt => {
+      evt.preventDefault();
+      if (!circle) return;
+      isAdjusting = true;
+
+      // pokud ještě nemáme čtverec, začneme s velikostí 0 uprostřed
+      if (!square) {
+        square = {
+          size: 0,
+          x: circle.x,
+          y: circle.y
+        };
+      }
+    });
+
+    canvas.addEventListener("pointermove", evt => {
+      if (!isAdjusting || !circle) return;
+      evt.preventDefault();
+      const p = getPos(evt);
+
+      // velikost čtverce = 2 * max vzdálenosti od středu v osách
+      const dx = p.x - circle.x;
+      const dy = p.y - circle.y;
+      const halfSide = Math.max(Math.abs(dx), Math.abs(dy));
+      const size = Math.max(0, 2 * halfSide);
+
+      square = {
+        size,
+        x: circle.x - size / 2,
+        y: circle.y - size / 2
+      };
+
+      drawScene();
+    });
+
+    canvas.addEventListener("pointerup", evt => {
+      if (!isAdjusting) return;
+      evt.preventDefault();
+      isAdjusting = false;
+      updateScore();
+    });
+
+    canvas.addEventListener("pointercancel", evt => {
+      if (!isAdjusting) return;
+      evt.preventDefault();
+      isAdjusting = false;
+      updateScore();
+    });
+
+    newCircleBtn.addEventListener("click", generateCircle);
+    clearRectBtn.addEventListener("click", clearSquare);
+
+    generateCircle();
+  </script>
+</body>
+</html>
